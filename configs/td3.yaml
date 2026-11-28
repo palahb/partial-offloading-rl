@@ -1,0 +1,16 @@
+# TD3 hyperparameters. The head can be overridden from the command line.
+head: softmax              # softmax | normalize
+hidden: [256, 256]
+actor_lr: 3.0e-4
+critic_lr: 3.0e-4
+gamma: 0.95                # tasks are mostly independent, so a short horizon is enough
+tau: 0.005
+batch_size: 256
+buffer_size: 200000
+warmup_steps: 5000         # random Dirichlet actions before learning starts
+expl_noise: 0.3            # std of Gaussian noise on the actor's raw outputs
+target_noise: 0.2
+noise_clip: 0.5
+policy_delay: 2
+eval_every: 5000           # env steps between evaluations
+eval_episodes: 5

@@ -1,0 +1,5 @@
+base: default.yaml
+name: more_devices
+# twice the devices; tasks arrive twice as often since each device keeps its own rate
+n_devices: 10
+slot_time: 0.125

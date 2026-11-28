@@ -1,0 +1,41 @@
+# Base settings shared by every scenario. Scenario files override parts of it.
+name: default
+
+n_devices: 5
+n_servers: 3
+episode_len: 200
+slot_time: 0.25            # seconds per step, one task arrives per step
+
+# device
+device_freq_ghz: 1.0
+min_freq_frac: 0.1         # the device never runs below 10% of its max clock
+kappa: 1.0e-27             # effective switched capacitance (energy = kappa f^2 cycles)
+tx_power_w: 0.2
+
+# edge servers (heterogeneous)
+server_freq_ghz: [2.5, 4.0, 5.5]
+background_load: [0.6, 0.6, 0.6]   # mean share of each server used by other users
+
+# wireless channel, one channel per server
+bandwidth_mhz: 10.0
+noise_dbm_hz: -174
+distance_km: [0.05, 0.3]
+rate_ref_mbps: 100.0       # only used to scale the observation
+
+task:
+  data_mbits: [4.0, 40.0]  # 0.5 to 5 MB
+  cycles_g: [0.2, 2.0]
+  deadline_s: [0.5, 1.5]
+
+min_share: 0.01            # shares below 1% are dropped before execution
+
+reward:
+  success: 1.0
+  energy: 0.3              # weight on energy / (energy of full local run at max clock)
+  delay: 0.5               # weight on delay / deadline, capped at delay_cap
+  delay_cap: 2.0
+
+fluctuation:
+  enabled: false
+failure:
+  enabled: false

@@ -1,0 +1,7 @@
+# Python 3.12 (torch 2.2.2 is the last release with Intel macOS wheels)
+torch==2.2.2
+numpy<2
+gymnasium==1.4.0
+pyyaml
+pandas
+matplotlib

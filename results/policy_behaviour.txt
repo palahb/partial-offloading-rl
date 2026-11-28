@@ -1,0 +1,20 @@
+TD3 stable_softmax_seed0
+  mean split [local, s1..sM]: [0.157 0.159 0.307 0.377]
+  tasks split into 1/2/3/4+ pieces: [0.044, 0.152, 0.319] 0.485
+  local share used in 0.797 of tasks, mean local freq when used: 0.724
+  success rate: 0.957
+Greedy
+  mean split [local, s1..sM]: [0.222 0.163 0.272 0.343]
+  tasks split into 1/2/3/4+ pieces: [0.565, 0.0, 0.024] 0.411
+  local share used in 0.558 of tasks, mean local freq when used: 1.000
+  success rate: 0.889
+TD3 stable_normalize_seed0
+  mean split [local, s1..sM]: [0.138 0.166 0.307 0.389]
+  tasks split into 1/2/3/4+ pieces: [0.003, 0.127, 0.468] 0.402
+  local share used in 0.804 of tasks, mean local freq when used: 0.707
+  success rate: 0.965
+Greedy
+  mean split [local, s1..sM]: [0.222 0.163 0.272 0.343]
+  tasks split into 1/2/3/4+ pieces: [0.565, 0.0, 0.024] 0.411
+  local share used in 0.558 of tasks, mean local freq when used: 1.000
+  success rate: 0.889

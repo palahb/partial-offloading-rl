@@ -1,0 +1,7 @@
+base: default.yaml
+name: fluctuating
+# background load and task cycles follow 1 + 0.6 sin(2 pi t / 100)
+fluctuation:
+  enabled: true
+  period_steps: 100
+  amplitude: 0.6

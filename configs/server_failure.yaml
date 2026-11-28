@@ -1,0 +1,7 @@
+base: default.yaml
+name: server_failure
+# the fastest server goes down halfway through the episode
+failure:
+  enabled: true
+  server: 2
+  step: 100
