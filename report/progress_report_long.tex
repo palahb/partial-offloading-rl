@@ -1,0 +1,357 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+\title{Learning-Based Partial Task Offloading for IoT Edge Computing:\\
+A Simulation Study with Constrained Hybrid Actions\\
+\large Progress Report}
+
+\author{\IEEEauthorblockN{[Student Full Name]}
+\IEEEauthorblockA{CMP764 Next Generation IoT Applications, Fall 2026\\
+Group No [X], Hacettepe University\\
+Code: \url{https://github.com/palahb/partial-offloading-rl}}}
+
+\maketitle
+
+\begin{abstract}
+Small IoT devices often cannot finish heavy tasks before their deadlines. One
+solution is to split each task: the device keeps one part and sends the other
+parts to nearby edge servers. Choosing the split is hard because the parts must
+add up to the whole task, and the device must also choose how fast to run. We
+study this problem with a general simulator, following the D3PG method of Ale
+et al.~\cite{ale2022d3pg}. So far we have built the simulator, four simple
+baseline policies, and a learning agent (TD3). In the basic scenario the agent
+meets 95\% of deadlines, against 90\% for the best baseline, and uses about
+20\% less device energy.
+\end{abstract}
+
+\section{Introduction and Objectives}
+In mobile-edge computing (MEC), IoT devices send heavy work to servers placed
+close to them~\cite{mao2017survey}. If a task can be divided, the device can
+also split it: it keeps one part and sends the other parts to several servers,
+which then work in parallel. The best split depends on how good the wireless
+link to each server is, how busy each server is, and how much energy the device
+can spend.
+
+\textbf{Motivating use case.} An example of where this problem appears is
+visual quality inspection on a production line: small camera nodes check each
+product for defects, and the result must be ready before the product reaches
+the reject gate. The nodes are weak and energy-limited, and a few shared edge
+servers of different speeds are nearby. We use this scenario only to motivate
+the problem. The simulator itself is general: a task is described only by its
+data size, its CPU workload and its deadline, nothing specific to cameras or
+images is modelled, and the parameter ranges are typical values for MEC
+simulations rather than values derived from an inspection system.
+
+\textbf{Why this is hard for learning.} The decision has two parts: shares that
+must be non-negative and add up to one, and a speed value. Common learning
+methods for continuous decisions, such as DDPG~\cite{lillicrap2016ddpg} and
+TD3~\cite{fujimoto2018td3}, do not enforce the add-up-to-one rule on their own.
+How to add this rule is the main question of the project.
+
+\textbf{Objectives and targets.} All targets use the average of at least three
+random seeds, and all policies are tested on the same task sequences.
+\begin{itemize}
+\item \textbf{O1} Build a simulator that others can rerun. \emph{Target:} all
+tests pass and every number can be regenerated from the repository.
+\item \textbf{O2} Compare the TD3 agent with simple baselines. \emph{Target:}
+in the basic scenario, meet at least as many deadlines as the best baseline
+without using more energy.
+\item \textbf{O3} Compare ways of enforcing the add-up-to-one rule (softmax,
+normalising afterwards, and a Dirichlet distribution if time allows).
+\emph{Target:} test all of them in all scenarios; treat a difference as real
+only if it is larger than twice the spread between seeds.
+\item \textbf{O4} Test harder conditions: changing load, more devices, and a
+server failure. \emph{Target:} the agent stays within 5 percentage points of
+the best baseline, or beats it.
+\end{itemize}
+Current status: O1 is reached, O2 is reached in first results, and O3 and O4
+are still open.
+
+\section{Related Work}
+Mao et al.~\cite{mao2017survey} review MEC and describe the radio and energy
+models we use. Classic methods solve offloading with mathematical
+optimisation, which needs an exact model of the system. Recent work also
+studies offloading to several servers, for example Jin et
+al.~\cite{jin2024multiserver} in industrial networks with load balancing.
+Reinforcement learning (RL) learns from trial and error instead of an exact
+model. Ale et al.~\cite{ale2021delay} use deep RL to reduce delay and energy
+in MEC, but most RL work only chooses whether, or where, to offload, not how
+much. Decisions that mix choices and continuous values were studied by
+Hausknecht and Stone~\cite{hausknecht2016parameterized}, and more recently in
+edge computing by Huang et al.~\cite{huang2024sagin} and Wang et
+al.~\cite{wang2025hybrid}. For shares that must add up to one, Wu et
+al.~\cite{wu2021slicing} use a softmax output. D3PG~\cite{ale2022d3pg} uses a
+Dirichlet distribution instead and reports that softmax and normalising
+afterwards work worse. We keep the D3PG problem but make it simpler: our agent
+sets the device speed (not the server speeds), we count device energy only,
+episodes have a fixed length, and servers also carry work from other users.
+
+\section{Requirements and System Design}
+\textbf{Requirements.} The simulator must: create tasks, wireless conditions
+and queues for any network size (FR1); turn any action into a valid one by
+removing negative and tiny shares and rescaling the rest to sum to one (FR2);
+compute the delay, energy and reward of each task (FR3); switch scenarios
+through configuration files only (FR4); test every policy on the same task
+sequences (FR5); and save results as CSV files and figures (FR6). It should
+also give the same results for the same seed, train in under an hour on a
+laptop without a GPU, be checked by automatic tests, and follow the standard
+Gymnasium interface.
+
+\textbf{Architecture.} Fig.~\ref{fig:arch} shows how the parts fit together.
+Configuration files describe the network. The simulator plays out time step by
+step. At each step it shows the current situation to a policy (the TD3 agent
+or a baseline), receives a decision, and applies it.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/architecture.png}
+\caption{Software architecture and data flow.}
+\label{fig:arch}
+\end{figure*}
+
+\textbf{System model in short.} A task is split into pieces. The device keeps
+one piece and sends the others to the servers. Every node has a queue of
+earlier work, a piece sent to a server must first be uploaded, and the task is
+done when its slowest piece is done. The details are below (parameters in
+Table~\ref{tab:params}).
+
+\emph{Tasks and time.} Time moves in steps of 0.25~s. In each step one task
+arrives from a random device. A task has a data size $D$ (bits to upload), a
+workload $C$ (CPU cycles) and a deadline $\tau$.
+
+\emph{Decision.} The agent chooses the shares $x_0$ (device) and
+$x_1,\dots,x_M$ (servers), which are non-negative and add up to one, and the
+speed $\rho$ at which the device runs its own share, as a fraction of its
+maximum speed $f^{\max}$.
+
+\emph{Time of each piece.} The device piece waits for the device queue $Q_n$
+and is then computed. A server piece is uploaded at rate $r_j$ while the server
+finishes its queue $Q_j$; it starts when both are done and is then computed:
+\begin{equation}
+T_0 = Q_n + \frac{x_0 C}{\rho f^{\max}}, \qquad
+T_j = \max\!\Big(Q_j,\ \frac{x_j D}{r_j}\Big) + \frac{x_j C}{f_j}.
+\end{equation}
+The task delay is the largest of these times, and the task succeeds if it is
+within the deadline. D3PG adds the upload and waiting times; we take the larger
+of the two because the server keeps working during the upload.
+
+\emph{Wireless link.} The upload rate follows Shannon's formula,
+$r_j = B\log_2(1+\mathrm{SNR}_j)$. The signal gets weaker with distance and
+also changes randomly every step (Rayleigh fading), so the best server can
+change from one task to the next.
+
+\emph{Queues.} Each queue holds seconds of work and shrinks by 0.25~s per
+step. Servers also receive random work from other applications. Work sent now
+makes the queues longer for the next tasks, so each decision affects later
+ones.
+
+\emph{Energy (device only).} Computing costs $\kappa(\rho f^{\max})^2$ per
+cycle, so running twice as fast costs four times more per cycle. Uploading
+costs transmit power times upload time:
+$E = \kappa(\rho f^{\max})^2 x_0 C + P\sum_{j} x_j D / r_j$.
+
+\textbf{What the agent sees and how it is scored.} The agent sees 13 numbers:
+the task ($D$, $C$, $\tau$), the device queue, and for each server its upload
+rate, its queue and whether it is working. It gets $+1$ for meeting the
+deadline and loses points for energy and delay. Energy is compared with
+running the whole task on the device, and delay is compared with the deadline
+(capped at 2):
+$R = \mathbb{1}[\text{success}] - 0.3\, E/E_{\mathrm{loc}} - 0.5\min(T/\tau, 2)$.
+
+\textbf{Scenarios.} \emph{Stable}: the default settings. \emph{Fluctuating}:
+server load and task workload rise and fall in a wave over the episode (the
+proposal mentioned task size and arrival rate; varying data size is planned).
+\emph{More devices}: 10 devices, so twice the load. \emph{Server failure}: the
+fastest server stops halfway through each episode.
+
+\begin{table}[t]
+\centering
+\caption{Main simulation parameters}
+\label{tab:params}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Server / device CPU & 2.5, 4.0, 5.5 GHz / 1.0 GHz \\
+Task $D$, $C$, $\tau$ & 4--40 Mbit, 0.2--2 Gcycles, 0.5--1.5 s \\
+Load from other users & 60\% per server on average \\
+Bandwidth, power, noise & 10 MHz, 0.2 W, $-174$ dBm/Hz \\
+Distance to servers & 50--300 m \\
+Episode length & 200 steps (50 s) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Implementation}
+The code is in Python (NumPy, Gymnasium, PyTorch). Thirteen automatic tests
+compare delays and energies with hand calculations and check the other parts
+of the simulator.
+
+\textbf{Baselines.} \emph{Local only}: the device does everything.
+\emph{Best server}: the whole task goes to the fastest working server.
+\emph{Random}: random shares. \emph{Greedy}: tries seven fixed splits (all on
+the device, all on one server, equal splits, split by CPU speed), computes
+their delay with the simulator's own formulas, and picks the fastest. Greedy
+therefore knows the queues and rates exactly, which the agent does not.
+
+\textbf{TD3 agent.} TD3~\cite{fujimoto2018td3} learns two neural networks: one
+that makes decisions and one that estimates how good a decision is. Our
+decision network ends with a softmax for the shares, which makes them positive
+and sum to one, and a sigmoid for the speed, which keeps it between 0 and 1.
+The ablation version instead squashes each share to $[0,1]$ and divides by
+their sum. During training, random noise is added before these last steps, so
+even noisy decisions stay valid. Each training run takes 150,000 steps, about
+33 minutes on a laptop CPU, and six runs ran in parallel.
+
+\section{Preliminary Results}
+In the stable scenario (Table~\ref{tab:stable}, Fig.~\ref{fig:train}) the
+average training curve passes greedy after 55,000 steps (softmax) and 65,000
+steps (normalise). They meet about 5 points
+more deadlines and use about 20\% less energy; greedy is slightly faster on
+average. Table~\ref{tab:scen} shows that greedy is the best baseline in every
+scenario but falls to 52--72\% under harder conditions. Sending everything to
+the fastest server fails almost always, because its queue keeps growing.
+
+\begin{table}[t]
+\centering
+\caption{Stable scenario, mean $\pm$ std over 3 seeds}
+\label{tab:stable}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Policy & Deadlines met & Delay (s) & Energy (J) \\
+\midrule
+Local only & $0.116 \pm 0.013$ & $3.40 \pm 0.21$ & $1.102 \pm 0.015$ \\
+Best server & $0.026 \pm 0.005$ & $10.68 \pm 0.16$ & $0.058 \pm 0.005$ \\
+Random & $0.135 \pm 0.042$ & $5.26 \pm 4.05$ & $0.157 \pm 0.013$ \\
+Greedy & $0.899 \pm 0.008$ & $0.53 \pm 0.01$ & $0.198 \pm 0.005$ \\
+TD3 + softmax & $0.951 \pm 0.001$ & $0.60 \pm 0.09$ & $0.153 \pm 0.026$ \\
+TD3 + normalise & $0.958 \pm 0.002$ & $0.55 \pm 0.05$ & $0.160 \pm 0.012$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/training_success_rate.png}
+\caption{Share of deadlines met during training (stable scenario, mean
+$\pm$ std over 3 seeds). Dashed lines are the baselines.}
+\label{fig:train}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Share of deadlines met by the baselines (mean of 3 seeds)}
+\label{tab:scen}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Policy & Stable & Fluct. & More dev. & Failure \\
+\midrule
+Local only & 0.116 & 0.148 & 0.145 & 0.116 \\
+Best server & 0.026 & 0.020 & 0.018 & 0.044 \\
+Random & 0.135 & 0.068 & 0.042 & 0.112 \\
+Greedy & 0.899 & 0.608 & 0.516 & 0.722 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Discussion.} Why does the agent beat greedy, which knows the system
+exactly? The agent splits most tasks into three or four pieces with
+well-tuned shares and runs the device at about 70\% speed. Greedy can only pick
+from seven fixed splits, sends 57\% of tasks to a single node, and always runs
+the device at full speed. So part of the gap comes from greedy's limited
+choices, and we plan a stronger greedy. Unlike D3PG, softmax and normalising
+afterwards give similar results here; this is based on one scenario and three
+seeds only. Average delay is strongly affected by rare long queues, so we use
+the share of deadlines met as the main measure.
+
+\section{Remaining Work}
+\begin{table}[t]
+\centering
+\caption{Plan until 28 December}
+\label{tab:plan}
+\begin{tabular}{@{}lp{5.8cm}@{}}
+\toprule
+1--7 Dec & Train TD3 on the other three scenarios; stronger greedy. \\
+8--14 Dec & Dirichlet version; better delay measure; reward weights. \\
+15--21 Dec & More seeds; final tables and figures. \\
+22--28 Dec & Final report, demo video, submission. \\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:plan} gives the plan. Main limitations: the simulator is
+simplified (for example, devices do not interfere with each other), the
+agent's lead may shrink against a stronger greedy, and the failure scenario
+needs its own training run.
+
+\section*{Statements}
+\textbf{Contribution:} this project is completed individually.
+\textbf{AI use:} an AI assistant (Claude, Anthropic) helped with coding,
+checking the experiments, and drafting and editing this report. The author ran
+and reviewed all code, all numbers come from the results in the repository,
+and all references were checked. \textbf{Code and setup:}
+\url{https://github.com/palahb/partial-offloading-rl}.
+
+\begin{thebibliography}{10}
+\footnotesize
+
+\bibitem{ale2022d3pg}
+L.~Ale, S.~A. King, N.~Zhang, A.~R. Sattar, and J.~Skandaraniyam, ``D3PG:
+Dirichlet DDPG for task partitioning and offloading with constrained hybrid
+action space in mobile-edge computing,'' \emph{IEEE Internet Things J.},
+vol.~9, no.~19, pp.~19260--19272, Oct. 2022.
+
+\bibitem{mao2017survey}
+Y.~Mao, C.~You, J.~Zhang, K.~Huang, and K.~B. Letaief, ``A survey on mobile
+edge computing: The communication perspective,'' \emph{IEEE Commun. Surveys
+Tuts.}, vol.~19, no.~4, pp.~2322--2358, 2017.
+
+\bibitem{lillicrap2016ddpg}
+T.~P. Lillicrap \emph{et~al.}, ``Continuous control with deep reinforcement
+learning,'' in \emph{Proc. ICLR}, 2016.
+
+\bibitem{fujimoto2018td3}
+S.~Fujimoto, H.~van Hoof, and D.~Meger, ``Addressing function approximation
+error in actor-critic methods,'' in \emph{Proc. ICML}, 2018, pp.~1587--1596.
+
+\bibitem{ale2021delay}
+L.~Ale, N.~Zhang, X.~Fang, X.~Chen, S.~Wu, and L.~Li, ``Delay-aware and
+energy-efficient computation offloading in mobile-edge computing using deep
+reinforcement learning,'' \emph{IEEE Trans. Cogn. Commun. Netw.}, vol.~7,
+no.~3, pp.~881--892, Sep. 2021.
+
+\bibitem{hausknecht2016parameterized}
+M.~Hausknecht and P.~Stone, ``Deep reinforcement learning in parameterized
+action space,'' in \emph{Proc. ICLR}, 2016.
+
+\bibitem{wu2021slicing}
+W.~Wu \emph{et~al.}, ``Dynamic RAN slicing for service-oriented vehicular
+networks via constrained learning,'' \emph{IEEE J. Sel. Areas Commun.},
+vol.~39, no.~7, pp.~2076--2089, Jul. 2021.
+
+\bibitem{huang2024sagin}
+C.~Huang, G.~Chen, P.~Xiao, Y.~Xiao, Z.~Han, and J.~A. Chambers, ``Joint
+offloading and resource allocation for hybrid cloud and edge computing in
+SAGINs: A decision assisted hybrid action space deep reinforcement learning
+approach,'' \emph{IEEE J. Sel. Areas Commun.}, vol.~42, no.~5,
+pp.~1029--1043, May 2024.
+
+\bibitem{wang2025hybrid}
+J.~Wang, M.~Zhang, Q.~Yin, L.~Yin, and Y.~Peng, ``Multi-agent reinforcement
+learning for task offloading with hybrid decision space in multi-access edge
+computing,'' \emph{Ad Hoc Networks}, vol.~166, Art. no.~103671, Jan. 2025.
+
+\bibitem{jin2024multiserver}
+X.~Jin, S.~Zhang, Y.~Ding, and Z.~Wang, ``Task offloading for multi-server
+edge computing in industrial Internet with joint load balance and fuzzy
+security,'' \emph{Scientific Reports}, vol.~14, Art. no.~27813, Nov. 2024.
+
+\end{thebibliography}
+
+\end{document}

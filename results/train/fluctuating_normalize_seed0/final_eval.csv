@@ -1,0 +1,2 @@
+scenario,policy,seed,return,success_rate,avg_delay,p95_delay,avg_energy
+fluctuating,td3_normalize,0,26.63141173817645,0.6375,40.74250440928819,203.3185093228457,0.050817162312182376

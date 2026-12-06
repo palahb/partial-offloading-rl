@@ -147,3 +147,19 @@ def test_same_seed_same_episode():
     a = run_episode(env, Greedy(), 42)
     b = run_episode(env, Greedy(), 42)
     assert a == b
+
+
+def test_greedy_plus_split_beats_greedy_candidates_on_delay():
+    # at full device speed the equal-finish split should not be slower than
+    # any of greedy's fixed candidates (small slack for dropped tiny shares)
+    from offload_sim.baselines import GreedyPlus
+    env = make_env(cfg("stable"))
+    env.reset(seed=3)
+    g, gp = Greedy(), GreedyPlus()
+    for _ in range(50):
+        split, freq = env.parse_action(np.append(gp.best_split(env, 1.0), 1.0))
+        d_plus = env.evaluate(split, freq)["delay"]
+        for s in g.candidates(env):
+            sp, fr = env.parse_action(np.append(s, 1.0))
+            assert d_plus <= env.evaluate(sp, fr)["delay"] * 1.05 + 1e-9
+        env.step(gp(env, None))

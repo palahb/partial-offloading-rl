@@ -3,6 +3,8 @@
 Every number below comes from files in `results/`. Rerun `scripts/make_plots.py`
 after any new experiment and recheck these numbers before they go into the report.
 
+Code: https://github.com/palahb/partial-offloading-rl (first push 28 Nov 2026, commit 6a1104b)
+
 ## What is done
 
 - Gymnasium environment `offload_sim/env.py` with 4 scenarios (configs/*.yaml).
@@ -81,3 +83,51 @@ See `results/summary.md` for all scenarios.
 - Hausknecht and Stone, Deep RL in parameterized action space, ICLR 2016
 - Mao et al., A survey on mobile edge computing: the communication perspective,
   IEEE COMST 19(4), 2017
+- Huang et al., hybrid action space DRL for offloading in SAGINs, IEEE JSAC 42(5):1029-1043, 2024,
+  doi 10.1109/JSAC.2024.3365899 (metadata from Crossref, abstract from arXiv 2401.01140)
+- Wang et al., multi-agent RL with hybrid decision space in MEC, Ad Hoc Networks 166:103671, 2025,
+  doi 10.1016/j.adhoc.2024.103671 (metadata from Crossref; content from a search snippet, read the abstract)
+- Jin et al., multi-server edge offloading in industrial Internet, Scientific Reports 14:27813, 2024,
+  doi 10.1038/s41598-024-79464-2 (metadata from Crossref; content from a search snippet, read the abstract)
+
+## Final experiments (3-4 Dec 2026)
+
+All numbers from `results/summary.csv` (mean over 3 seeds, 10 test episodes per seed).
+New pieces: Greedy+ and Greedy+ give-up baselines (`offload_sim/baselines.py`),
+95th percentile delay per episode (`offload_sim/evaluate.py`), Dirichlet head
+(`agents/td3.py`), TD3 on all four scenarios, re-evaluation of all agents with
+`scripts/eval_agents.py`.
+
+Deadline success rate / p95 delay (s):
+
+| Policy | Stable | Fluctuating | More devices | Server failure |
+|---|---|---|---|---|
+| Greedy | 0.899 / 0.94 | 0.608 / 2.5 | 0.516 / 1.6 | 0.722 / 1.4 |
+| Greedy+ | 0.954 / 0.82 | 0.642 / 2.1 | 0.539 / 1.4 | 0.785 / 1.3 |
+| Greedy+ give-up | 0.957 / 4.4 | 0.733 / 144 | 0.639 / 80 | 0.815 / 62 |
+| TD3 + softmax | 0.951 / 0.81 | 0.659 / 166 | 0.835 / 17 | 0.764 / 31 |
+| TD3 + normalize | 0.958 / 0.80 | 0.619 / 149 | 0.769 / 30 | 0.852 (std 0.087) / 3.6 |
+| TD3 + Dirichlet | 0.947 / 0.81 | - | - | - |
+
+Findings:
+
+1. Stable: Greedy+ (per-task equal-finish split, device speed chosen from 10
+   levels) matches TD3 on deadlines (0.954) with about half the energy (0.084 J
+   vs 0.15-0.16 J). So TD3's lead over the old greedy came from greedy's seven
+   coarse candidates, as suspected in the progress report.
+2. Harder scenarios: TD3 learned to give up on some tasks. Checked with an
+   episode trace: every task with delay > 10 s was run fully local at the lowest
+   speed (0.1), so device queues grow to minutes. Those tasks miss anyway, cost
+   almost no energy and leave the servers free. The reward caps the delay
+   penalty at 2x deadline, which makes this cheap. Average and p95 delay explode.
+3. Greedy+ give-up applies the same rule by hand (if no option meets the
+   deadline, run local at minimum speed). It beats TD3 on fluctuating (0.733 vs
+   0.659) but TD3 softmax is clearly better on more devices (0.835 vs 0.639).
+   Server failure: TD3 normalize 0.852 but one seed is at 0.752, so no clear win.
+4. Heads: softmax, normalize and Dirichlet are close on stable; on the harder
+   scenarios neither softmax nor normalize wins everywhere.
+5. More devices training curves are still rising at 150k steps.
+
+Possible reading for the report: whether "giving up" is acceptable depends on
+the application; a deadline-only metric rewards it. A delay cap closer to the
+deadline or a penalty on queue length would discourage it (not tested).

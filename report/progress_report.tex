@@ -1,0 +1,118 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=16mm,top=12mm,bottom=12mm]{geometry}
+\usepackage{mathptmx}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{nosep,leftmargin=1.3em,itemsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\pagestyle{empty}
+\newcommand{\sect}[1]{\vspace{5pt}{\normalsize\bfseries #1}\par\vspace{1pt}}
+
+\begin{document}
+\fontsize{9.6}{11.9}\selectfont
+
+\begin{center}
+{\Large\bfseries Learning-Based Partial Task Offloading for IoT Edge Computing}\par\vspace{2pt}
+{\large A Simulation Study with Constrained Hybrid Actions --- Progress Report}\par\vspace{4pt}
+[Student Full Name] \quad\textperiodcentered\quad CMP764 Next Generation IoT Applications \quad\textperiodcentered\quad Group No [X]\par
+Code: \url{https://github.com/palahb/partial-offloading-rl}
+\end{center}
+\vspace{-2pt}\hrule\vspace{2pt}
+
+\sect{1. Problem and Objective}
+A small IoT device can split a heavy task: it keeps one share and sends the
+other shares to several edge servers, which work in parallel. The shares must be
+non-negative and add up to one, and the device also chooses how fast to run its
+own share. The project builds a simulator of this setting and compares a
+learning agent (TD3~[2] with a softmax output for the shares) with simple
+baselines on three measures: deadlines met, average delay, and device energy per
+task. It follows the D3PG work of Ale et al.~[1] in a simpler setting.
+
+\sect{2. Work Completed}
+\textbf{Simulator.} A Gymnasium environment with 5 devices and 3 edge servers of
+different speeds. One task (data size, CPU workload, deadline) arrives every
+0.25\,s. Upload rates follow Shannon's formula with Rayleigh fading; devices and
+servers keep work queues; servers also receive random load from other users;
+energy is counted on the device only. Four scenarios are defined by
+configuration files: \emph{stable}, \emph{fluctuating load}, \emph{more
+devices} and \emph{server failure}. Thirteen automatic tests check delay and
+energy against hand calculations.
+
+\textbf{Baselines.} Local only; whole task to the fastest server; random split;
+and greedy, which tries seven fixed splits with the simulator's own delay
+formulas and picks the fastest. All four were run on all scenarios with 3 seeds.
+
+\textbf{Learning agent.} TD3 with a softmax output for the shares and a sigmoid
+output for the device speed, plus a second version that normalises the shares
+afterwards (ablation). Both were trained on the stable scenario with 3 seeds of
+150{,}000 steps each (about 33 minutes per run on a laptop CPU).
+
+\sect{3. Preliminary Results}
+\begin{center}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccc@{\hspace{14pt}}ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Stable scenario} & \multicolumn{3}{c}{Deadlines met in other scenarios}\\
+\cmidrule(r{10pt}){2-4}\cmidrule{5-7}
+Policy & Deadlines met & Delay (s) & Energy (J) & Fluctuating & More devices & Server failure\\
+\midrule
+Local only      & 0.116 & 3.40  & 1.102 & 0.148 & 0.145 & 0.116\\
+Best server     & 0.026 & 10.68 & 0.058 & 0.020 & 0.018 & 0.044\\
+Random split    & 0.135 & 5.26  & 0.157 & 0.068 & 0.042 & 0.112\\
+Greedy          & 0.899 & 0.53  & 0.198 & 0.608 & 0.516 & 0.722\\
+TD3 + softmax   & \textbf{0.951} & 0.60 & 0.153 & -- & -- & --\\
+TD3 + normalise & \textbf{0.958} & 0.55 & 0.160 & -- & -- & --\\
+\bottomrule
+\end{tabular}\par\vspace{2pt}
+{\footnotesize Table 1. Mean over 3 seeds; every policy is tested on the same 10 episodes per seed.
+The standard deviation of the deadline rate is at most 0.042. TD3 is not yet trained on the other scenarios.}
+\end{center}
+
+\begin{minipage}[t]{0.43\textwidth}\vspace{0pt}
+\centering
+\includegraphics[width=\linewidth]{figures/training_success_rate.png}\par\vspace{1pt}
+{\footnotesize Fig.\ 1. Deadlines met during TD3 training, stable scenario
+(mean $\pm$ std, 3 seeds). Dashed: baselines.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.54\textwidth}\vspace{0pt}
+\textbf{Observations.} In the stable scenario both TD3 versions meet more
+deadlines than greedy (0.95 and 0.96 against 0.90) and use about 20\% less
+device energy, while greedy keeps a slightly lower delay.
+
+Part of this gap is likely due to greedy's limited choices: it tests only seven
+splits and always runs the device at full speed, while TD3 uses finer splits and
+a lower device speed. This has not been tested yet.
+
+The softmax and normalisation versions perform similarly, whereas D3PG~[1]
+reports that forced normalisation works worse. This is based on one scenario
+and three seeds only.
+\end{minipage}
+
+\sect{4. Next Steps}
+\begin{itemize}
+\item Train both TD3 versions on the fluctuating, more devices and server failure scenarios.
+\item Add a stronger greedy baseline (finer splits and speed choice) to test where TD3's advantage comes from.
+\item Implement a Dirichlet output, as in D3PG, and compare the three ways of keeping the shares valid.
+\item Add a tail-delay measure, check the effect of the reward weights, run more seeds, and prepare the final report and demo video.
+\end{itemize}
+
+\textbf{Limitations.} All results come from simulation with typical parameter
+values; nothing is measured on real devices.
+\textbf{AI use.} An AI assistant (Claude) helped with the code and with drafting
+this report; all numbers come from the results saved in the repository.
+
+\vspace{2pt}
+{\footnotesize
+[1] L.~Ale, S.~A. King, N.~Zhang, A.~R. Sattar and J.~Skandaraniyam, ``D3PG:
+Dirichlet DDPG for task partitioning and offloading with constrained hybrid
+action space in mobile-edge computing,'' \emph{IEEE Internet Things J.},
+vol.~9, no.~19, pp.~19260--19272, 2022.\par
+[2] S.~Fujimoto, H.~van Hoof and D.~Meger, ``Addressing function approximation
+error in actor-critic methods,'' in \emph{Proc.\ ICML}, 2018, pp.~1587--1596.\par}
+
+\end{document}

@@ -5,9 +5,14 @@ action:
 - "softmax":   split = softmax(z[:M+1]), freq = sigmoid(z[-1])
 - "normalize": split = sigmoid(z[:M+1]) / sum, freq = sigmoid(z[-1])
   (the post-hoc normalisation variant, kept for the ablation)
+- "dirichlet": as in D3PG (Ale et al., 2022), z[:M+1] gives Dirichlet
+  concentrations alpha = exp(z) + eps. During training the split is a sample
+  from Dir(alpha), which is the exploration for the split; for evaluation the
+  split is the mean alpha / sum(alpha). freq = sigmoid(z[-1]) as before.
 
 Exploration noise is added to z before the head, so the noisy action is still
-a valid split. The critic always sees the final action, not z.
+a valid split (for the Dirichlet head only the frequency output gets this
+noise). The critic always sees the final action, not z.
 """
 import copy
 
@@ -26,9 +31,19 @@ def mlp(inp, out, hidden):
     return nn.Sequential(*layers)
 
 
-def apply_head(z, n_split, head):
+def apply_head(z, n_split, head, sample=False):
     logits, f = z[..., :n_split], z[..., n_split:]
-    if head == "softmax":
+    if head == "dirichlet":
+        # clamp so exp() stays finite; eps keeps every concentration positive
+        alpha = torch.exp(logits.clamp(-5.0, 8.0)) + 1e-3
+        if sample:
+            # rsample lets the actor gradient flow through the sampled split
+            split = torch.distributions.Dirichlet(alpha).rsample()
+            split = split.clamp_min(1e-8)
+            split = split / split.sum(dim=-1, keepdim=True)
+        else:
+            split = alpha / alpha.sum(dim=-1, keepdim=True)
+    elif head == "softmax":
         split = torch.softmax(logits, dim=-1)
     elif head == "normalize":
         s = torch.sigmoid(logits)
@@ -48,14 +63,19 @@ class Actor(nn.Module):
     def raw(self, obs):
         return self.net(obs)
 
-    def forward(self, obs, noise_std=0.0, noise_clip=None):
+    def forward(self, obs, noise_std=0.0, noise_clip=None, sample=None):
+        """sample: draw the Dirichlet split (default: only when noise is on)."""
         z = self.net(obs)
         if noise_std > 0:
             eps = torch.randn_like(z) * noise_std
             if noise_clip is not None:
                 eps = eps.clamp(-noise_clip, noise_clip)
+            if self.head == "dirichlet":
+                eps[..., : self.n_split] = 0.0  # the Dirichlet sample explores the split
             z = z + eps
-        return apply_head(z, self.n_split, self.head)
+        if sample is None:
+            sample = noise_std > 0
+        return apply_head(z, self.n_split, self.head, sample=sample)
 
 
 class Critic(nn.Module):
@@ -139,7 +159,9 @@ class TD3:
         info = {"critic_loss": c_loss.item()}
         self.n_updates += 1
         if self.n_updates % self.policy_delay == 0:
-            q1_pi, _ = self.critic(o, self.actor(o))
+            # for the Dirichlet head the actor is judged on sampled splits,
+            # so it can also learn how much to explore; other heads ignore this
+            q1_pi, _ = self.critic(o, self.actor(o, sample=True))
             a_loss = -q1_pi.mean()
             self.a_opt.zero_grad()
             a_loss.backward()

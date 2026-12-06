@@ -1,0 +1,14 @@
+stable          seed=0 greedy_plus_giveup success=0.954 delay=1.396s energy=0.053J
+stable          seed=1 greedy_plus_giveup success=0.960 delay=1.219s energy=0.055J
+stable          seed=2 greedy_plus_giveup success=0.956 delay=1.390s energy=0.053J
+fluctuating     seed=0 greedy_plus_giveup success=0.730 delay=26.009s energy=0.044J
+fluctuating     seed=1 greedy_plus_giveup success=0.748 delay=21.881s energy=0.049J
+fluctuating     seed=2 greedy_plus_giveup success=0.722 delay=28.232s energy=0.046J
+more_devices    seed=0 greedy_plus_giveup success=0.646 delay=17.175s energy=0.045J
+more_devices    seed=1 greedy_plus_giveup success=0.633 delay=18.202s energy=0.045J
+more_devices    seed=2 greedy_plus_giveup success=0.638 delay=18.233s energy=0.044J
+server_failure  seed=0 greedy_plus_giveup success=0.810 delay=9.105s energy=0.050J
+server_failure  seed=1 greedy_plus_giveup success=0.828 delay=7.965s energy=0.050J
+server_failure  seed=2 greedy_plus_giveup success=0.809 delay=10.444s energy=0.049J
+
+saved results/baselines/per_seed.csv and results/baselines/summary.csv

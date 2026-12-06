@@ -1,2 +1,2 @@
-scenario,policy,seed,return,success_rate,avg_delay,avg_energy
-stable,td3_normalize,0,131.2272634485387,0.96,0.48968565732960967,0.1480968639542713
+scenario,policy,seed,return,success_rate,avg_delay,p95_delay,avg_energy
+stable,td3_normalize,0,131.2272634485387,0.96,0.4896856573296097,0.8004921742528639,0.1480968639542713

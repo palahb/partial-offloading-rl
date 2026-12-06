@@ -16,6 +16,8 @@ Python 3.12, so the project pins that version. On Linux, Apple Silicon or Colab
 any recent PyTorch also works.
 
 ```bash
+git clone https://github.com/palahb/partial-offloading-rl.git
+cd partial-offloading-rl
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt

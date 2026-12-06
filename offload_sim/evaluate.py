@@ -14,20 +14,23 @@ def eval_seeds(seed, n_episodes):
 def run_episode(env, policy, episode_seed):
     obs, _ = env.reset(seed=episode_seed)
     done = False
-    ret, succ, delay, energy, n = 0.0, 0, 0.0, 0.0, 0
+    ret, succ, energy, n = 0.0, 0, 0.0, 0
+    delays = []
     while not done:
         action = policy(env, obs)
         obs, r, term, trunc, info = env.step(action)
         done = term or trunc
         ret += r
         succ += info["success"]
-        delay += info["delay"]
+        delays.append(info["delay"])
         energy += info["energy"]
         n += 1
     return {
         "return": ret,
         "success_rate": succ / n,
-        "avg_delay": delay / n,
+        "avg_delay": float(np.mean(delays)),
+        # tail delay: 95% of the tasks in the episode finish within this time
+        "p95_delay": float(np.percentile(delays, 95)),
         "avg_energy": energy / n,
     }
 
