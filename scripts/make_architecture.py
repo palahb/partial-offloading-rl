@@ -58,18 +58,19 @@ def main():
          "Delay and energy model per piece",
          "Scenario logic: fluctuation, failure",
          "Reward: success, energy, delay",
-         "Checked by 13 unit tests"], BLUE)
+         "Checked by 14 unit tests"], BLUE)
 
     # decision makers
     box(ax, 0.665, 0.56, 0.325, 0.36, "TD3 agent",
         ["Actor MLP, raw outputs z",
          "Head: softmax split + sigmoid freq",
-         "    (ablation: sigmoid + normalise)",
+         "    (also: normalise, Dirichlet)",
          "Twin critics, replay buffer"], ORANGE)
     box(ax, 0.665, 0.12, 0.325, 0.34, "Baselines",
-        ["Local only, best server",
-         "Random split (Dirichlet)",
-         "Greedy (uses env delay model)"], AQUA)
+        ["Local only, best server, random",
+         "Greedy (7 fixed splits)",
+         "Greedy+ and Greedy+ give-up",
+         "    (use the env delay model)"], AQUA)
 
     # interaction loop
     arrow(ax, (0.605, 0.80), (0.665, 0.80), "state,\nreward", offset=(0, 0.01))
