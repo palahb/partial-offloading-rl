@@ -107,7 +107,7 @@ Deadline success rate / p95 delay (s):
 | Greedy+ give-up | 0.957 / 4.4 | 0.733 / 144 | 0.639 / 80 | 0.815 / 62 |
 | TD3 + softmax | 0.951 / 0.81 | 0.659 / 166 | 0.835 / 17 | 0.764 / 31 |
 | TD3 + normalize | 0.958 / 0.80 | 0.619 / 149 | 0.769 / 30 | 0.852 (std 0.087) / 3.6 |
-| TD3 + Dirichlet | 0.947 / 0.81 | - | - | - |
+| TD3 + Dirichlet | 0.947 / 0.81 | 0.636 / 59 | 0.744 / 66 | 0.752 / 30 |
 
 Findings:
 
@@ -131,3 +131,10 @@ Findings:
 Possible reading for the report: whether "giving up" is acceptable depends on
 the application; a deadline-only metric rewards it. A delay cap closer to the
 deadline or a penalty on queue length would discourage it (not tested).
+
+Dirichlet on all scenarios (6 Dec 2026): 9 more runs (3 scenarios x 3 seeds,
+150k steps). Dirichlet is never the best head. Fluctuating 0.636 +- 0.076
+(softmax 0.659, normalize 0.619), more devices 0.744 +- 0.023 (softmax 0.835),
+server failure 0.752 +- 0.023 (normalize 0.852 +- 0.087). No head wins
+everywhere, so the D3PG claim that avoiding normalisation helps is not
+reproduced here (small setting, 3 seeds).

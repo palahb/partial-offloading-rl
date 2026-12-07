@@ -1,0 +1,2 @@
+scenario,policy,seed,return,success_rate,avg_delay,p95_delay,avg_energy
+server_failure,td3_dirichlet,2,53.568592132405605,0.7394999999999999,10.04108856199692,68.59870325047147,0.10355389907186104
