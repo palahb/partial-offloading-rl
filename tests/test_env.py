@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from offload_sim import load_config, make_env
-from offload_sim.baselines import Greedy, all_baselines
+from offload_sim.baselines import BestServer, Greedy, GreedyPlus, all_baselines
 from offload_sim.evaluate import run_episode
 
 CFG_DIR = os.path.join(os.path.dirname(__file__), "..", "configs")
@@ -116,7 +116,6 @@ def test_server_failure_makes_pieces_fail():
     assert not res["success"]
     assert np.isfinite(res["delay"])
     # best server must avoid the dead one
-    from offload_sim.baselines import BestServer
     a = BestServer()(env, obs)
     assert a[1 + j] == 0.0
 
@@ -152,7 +151,6 @@ def test_same_seed_same_episode():
 def test_greedy_plus_split_beats_greedy_candidates_on_delay():
     # at full device speed the equal-finish split should not be slower than
     # any of greedy's fixed candidates (small slack for dropped tiny shares)
-    from offload_sim.baselines import GreedyPlus
     env = make_env(cfg("stable"))
     env.reset(seed=3)
     g, gp = Greedy(), GreedyPlus()

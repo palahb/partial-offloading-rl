@@ -5,3 +5,4 @@ gymnasium==1.4.0
 pyyaml
 pandas
 matplotlib
+pytest

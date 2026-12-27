@@ -1,4 +1,4 @@
-"""Evaluate the four baselines on every scenario and save the results.
+"""Evaluate the six baselines on every scenario and save the results.
 
 Example:
     python scripts/run_baselines.py --seeds 0 1 2 --episodes 10

@@ -1,4 +1,4 @@
-"""Draw the system and software architecture figure used in the report.
+"""Draw the system and software architecture figure.
 
 Example:
     python scripts/make_architecture.py

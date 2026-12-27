@@ -10,6 +10,7 @@ Writes into results/train/<scenario>_<head>_seed<seed>/:
     actor.pt        trained weights
 """
 import argparse
+import copy
 import os
 import sys
 import time
@@ -34,6 +35,9 @@ def main():
     p.add_argument("--final-episodes", type=int, default=10)
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--out", default="results/train")
+    p.add_argument("--delay-cap", type=float, default=None,
+                   help="train with another cap on the delay penalty; evaluation "
+                        "always uses the scenario's own reward settings")
     args = p.parse_args()
 
     torch.set_num_threads(args.threads)
@@ -47,7 +51,10 @@ def main():
     run_dir = os.path.join(args.out, f"{env_cfg['name']}_{agent_cfg['head']}_seed{args.seed}")
     os.makedirs(run_dir, exist_ok=True)
 
-    env = make_env(env_cfg)
+    train_cfg = copy.deepcopy(env_cfg)
+    if args.delay_cap is not None:
+        train_cfg["reward"]["delay_cap"] = args.delay_cap
+    env = make_env(train_cfg)
     eval_env = make_env(env_cfg)
     obs_dim = env.observation_space.shape[0]
     act_dim = env.action_space.shape[0]
@@ -108,7 +115,10 @@ def main():
     pd.DataFrame(evals).to_csv(os.path.join(run_dir, "eval.csv"), index=False)
 
     final = run_episodes(eval_env, agent.policy, eval_seeds(args.seed, args.final_episodes))
-    final = {"scenario": env_cfg["name"], "policy": f"td3_{agent_cfg['head']}",
+    policy_name = f"td3_{agent_cfg['head']}"
+    if args.delay_cap is not None:
+        policy_name += f"_cap{args.delay_cap:g}"
+    final = {"scenario": env_cfg["name"], "policy": policy_name,
              "seed": args.seed, **final}
     pd.DataFrame([final]).to_csv(os.path.join(run_dir, "final_eval.csv"), index=False)
     print(f"[{run_dir}] final: {final}  total {time.time() - t0:.0f}s")

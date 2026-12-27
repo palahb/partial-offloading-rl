@@ -1,0 +1,2 @@
+scenario,policy,seed,return,success_rate,avg_delay,p95_delay,avg_energy
+fluctuating,td3_softmax_cap10,2,-37.25506334309279,0.5049999999999999,1.4101702381594037,4.052180503923536,0.5672913457372232

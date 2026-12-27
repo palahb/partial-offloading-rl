@@ -4,7 +4,7 @@ The actor produces raw outputs z of size M+2. The head turns them into a valid
 action:
 - "softmax":   split = softmax(z[:M+1]), freq = sigmoid(z[-1])
 - "normalize": split = sigmoid(z[:M+1]) / sum, freq = sigmoid(z[-1])
-  (the post-hoc normalisation variant, kept for the ablation)
+  (post-hoc normalisation)
 - "dirichlet": as in D3PG (Ale et al., 2022), z[:M+1] gives Dirichlet
   concentrations alpha = exp(z) + eps. During training the split is a sample
   from Dir(alpha), which is the exploration for the split; for evaluation the
@@ -59,9 +59,6 @@ class Actor(nn.Module):
         self.net = mlp(obs_dim, act_dim, hidden)
         self.n_split = act_dim - 1
         self.head = head
-
-    def raw(self, obs):
-        return self.net(obs)
 
     def forward(self, obs, noise_std=0.0, noise_clip=None, sample=None):
         """sample: draw the Dirichlet split (default: only when noise is on)."""
@@ -156,7 +153,6 @@ class TD3:
         c_loss.backward()
         self.c_opt.step()
 
-        info = {"critic_loss": c_loss.item()}
         self.n_updates += 1
         if self.n_updates % self.policy_delay == 0:
             # for the Dirichlet head the actor is judged on sampled splits,
@@ -168,8 +164,6 @@ class TD3:
             self.a_opt.step()
             self._soft_update(self.actor, self.actor_t)
             self._soft_update(self.critic, self.critic_t)
-            info["actor_loss"] = a_loss.item()
-        return info
 
     @torch.no_grad()
     def _soft_update(self, net, target):

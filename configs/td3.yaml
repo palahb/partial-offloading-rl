@@ -1,5 +1,5 @@
 # TD3 hyperparameters. The head can be overridden from the command line.
-head: softmax              # softmax | normalize
+head: softmax              # softmax | normalize | dirichlet
 hidden: [256, 256]
 actor_lr: 3.0e-4
 critic_lr: 3.0e-4
