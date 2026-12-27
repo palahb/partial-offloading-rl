@@ -58,10 +58,11 @@ python scripts/make_plots.py                             # results/summary.csv a
 # extra experiment: softmax trained with a cap of 10 instead of 2 on the delay penalty
 HEADS=softmax OUT=results/train_cap10 EXTRA="--delay-cap 10" bash scripts/run_td3_queue.sh stable fluctuating more_devices server_failure
 python scripts/compare_delay_cap.py                      # results/delay_cap/
+python scripts/make_architecture.py                      # architecture figure
 ```
 
-One run takes about 30 minutes on a 6-core laptop CPU (i7-9750H) when six run
-in parallel (one thread each). No GPU is needed; the networks are small MLPs.
+One main run took 33 to 66 minutes on a 6-core laptop CPU (i7-9750H) with six runs
+in parallel (one thread each); the runs with a cap of 10 took 60 to 90 minutes. No GPU is needed; the networks are small MLPs.
 The trained agents are in the repository, so the tables and figures
 can be rebuilt without training. To train a single agent:
 

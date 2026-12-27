@@ -3,7 +3,7 @@ head: softmax              # softmax | normalize | dirichlet
 hidden: [256, 256]
 actor_lr: 3.0e-4
 critic_lr: 3.0e-4
-gamma: 0.95                # tasks are mostly independent, so a short horizon is enough
+gamma: 0.95                # discount factor
 tau: 0.005
 batch_size: 256
 buffer_size: 200000

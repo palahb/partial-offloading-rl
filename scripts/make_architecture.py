@@ -32,20 +32,20 @@ def arrow(ax, p, q, text=None, offset=(0, 0.015), rad=0.0):
                                  lw=1.2, connectionstyle=f"arc3,rad={rad}"))
     if text:
         mx, my = (p[0] + q[0]) / 2 + offset[0], (p[1] + q[1]) / 2 + offset[1]
-        ax.text(mx, my, text, fontsize=8.5, color=MUTED, ha="center", va="bottom")
+        ax.text(mx, my, text, fontsize=7.5, color=MUTED, ha="center", va="bottom")
 
 
 def main():
     fig, ax = plt.subplots(figsize=(10, 5.2))
     fig.patch.set_facecolor(SURFACE)
-    ax.set_xlim(-0.015, 1.005)
+    ax.set_xlim(-0.015, 1.015)
     ax.set_ylim(0, 1)
     ax.axis("off")
 
     # inputs
-    box(ax, 0.005, 0.60, 0.20, 0.32, "Configuration (YAML)",
+    box(ax, 0.0, 0.60, 0.185, 0.32, "Configuration (YAML)",
         ["default.yaml", "4 scenario files", "td3.yaml (agent)"], YELLOW)
-    box(ax, 0.005, 0.12, 0.20, 0.38, "Experiment scripts",
+    box(ax, 0.0, 0.12, 0.185, 0.38, "Experiment scripts",
         ["run_baselines.py", "train.py", "fixed episode seeds", "3 seeds per setting"], YELLOW)
 
     # environment
@@ -61,30 +61,30 @@ def main():
          "Checked by 14 unit tests"], BLUE)
 
     # decision makers
-    box(ax, 0.665, 0.56, 0.325, 0.36, "TD3 agent",
+    box(ax, 0.69, 0.56, 0.31, 0.36, "TD3 agent",
         ["Actor MLP, raw outputs z",
          "Head: softmax split + sigmoid freq",
          "    (also: normalise, Dirichlet)",
          "Twin critics, replay buffer"], ORANGE)
-    box(ax, 0.665, 0.12, 0.325, 0.34, "Baselines",
+    box(ax, 0.69, 0.12, 0.31, 0.34, "Baselines",
         ["Local only, best server, random",
          "Greedy (7 fixed splits)",
          "Greedy+ and Greedy+ give-up",
          "    (use the env delay model)"], AQUA)
 
     # interaction loop
-    arrow(ax, (0.605, 0.80), (0.665, 0.80), "state,\nreward", offset=(0, 0.01))
-    arrow(ax, (0.665, 0.68), (0.605, 0.68), "action", offset=(0, 0.01))
-    arrow(ax, (0.605, 0.36), (0.665, 0.36), "state", offset=(0, 0.01))
-    arrow(ax, (0.665, 0.24), (0.605, 0.24), "action", offset=(0, 0.01))
+    arrow(ax, (0.615, 0.80), (0.68, 0.80), "state,\nreward", offset=(0, 0.01))
+    arrow(ax, (0.68, 0.68), (0.615, 0.68), "action", offset=(0, 0.01))
+    arrow(ax, (0.615, 0.36), (0.68, 0.36), "state", offset=(0, 0.01))
+    arrow(ax, (0.68, 0.24), (0.615, 0.24), "action", offset=(0, 0.01))
 
     # config and scripts into env
-    arrow(ax, (0.205, 0.76), (0.26, 0.76), "params", offset=(0, 0.012))
-    arrow(ax, (0.205, 0.30), (0.26, 0.30), "run", offset=(0, 0.012))
+    arrow(ax, (0.195, 0.76), (0.25, 0.76), "params", offset=(0, 0.012))
+    arrow(ax, (0.195, 0.30), (0.25, 0.30), "run", offset=(0, 0.012))
 
     # outputs
     ax.text(0.4325, 0.045, "Outputs: per-episode metrics (success, delay, energy) as CSV,"
-            " then make_plots.py builds tables and figures",
+            " then scripts build tables and figures",
             fontsize=9, color=MUTED, ha="center")
     arrow(ax, (0.4325, 0.12), (0.4325, 0.075))
 

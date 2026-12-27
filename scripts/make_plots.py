@@ -25,7 +25,7 @@ LABELS = {
     "local_only": "Local only", "best_server": "Best server", "random": "Random split",
     "greedy": "Greedy", "greedy_plus": "Greedy+", "greedy_plus_giveup": "Greedy+ give-up",
     "td3_softmax": "TD3 + softmax",
-    "td3_normalize": "TD3 + normalize", "td3_dirichlet": "TD3 + Dirichlet",
+    "td3_normalize": "TD3 + normalise", "td3_dirichlet": "TD3 + Dirichlet",
 }
 # fixed colour per policy so it never changes between figures
 COLORS = {
@@ -150,7 +150,7 @@ def training_curves(s):
                 n = min(len(d) for d in dfs)
                 steps = dfs[0]["step"].values[:n]
                 vals = np.stack([d[metric].values[:n] for d in dfs])
-                m, sd = vals.mean(0), vals.std(0)
+                m, sd = vals.mean(0), vals.std(0, ddof=1)
                 ax.plot(steps, m, color=COLORS[pol], lw=2,
                         label=f"{LABELS[pol]} (mean ± std, {len(dfs)} seeds)")
                 ax.fill_between(steps, m - sd, m + sd, color=COLORS[pol], alpha=0.18, lw=0)

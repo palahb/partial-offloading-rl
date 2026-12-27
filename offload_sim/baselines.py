@@ -2,7 +2,7 @@
 
 Every policy is a callable `policy(env, obs) -> action`. Some of them look at
 the environment directly (server speeds, availability, the delay model), which
-a learning agent cannot do. That makes them a fair reference, not a strawman.
+a learning agent cannot do.
 """
 import numpy as np
 
